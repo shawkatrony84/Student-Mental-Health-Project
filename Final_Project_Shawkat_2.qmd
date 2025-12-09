@@ -1,0 +1,413 @@
+---
+title: "Final Project_Shawkat"
+author: Shawkat Ali
+date: 3/8/2025
+format:
+  html:
+    css: styles.css
+    embed-resources: true
+    self-contained-math: true
+---
+
+Check in 1:
+
+### **Background**
+
+Mental health challenges such as anxiety, depression, and stress among students in higher education are becoming a significant public health concern. A growing body of research highlights the socioeconomic and demographic factors that influence students' mental health outcomes. For example, a study of college students in the USA found that mental health issues were associated with factors such as sex, race, ethnicity, religiosity, relationship status, living on campus, and financial situation (Eisenberg, Hunt, & Speer, 2013). Additionally, research suggests that female students are more likely to experience higher levels of stress and depression compared to their male counterparts (Hyde & Grabe, 2008) (M.Pilar Matud, 2004,). These differences are often linked to biological, psychological, and social factors, including coping mechanisms (Nolen-Hoeksema, 2012). Given these complexities, it is important to explore how gender influences students’ depression levels.
+
+This research question is both relevant and timely, as mental health concerns among university students continue to rise. Factors such as academic pressure, social expectations, financial burdens, and job uncertainties contribute to these challenges (Beiter, Nash, R., McCrady , Rhoades, & Linscomb, 2015). By examining gender differences in depression, this study can add to the existing literature on student well-being and help shape interventions that address the specific needs of male and female students. Understanding these dynamics is particularly important for universities and policymakers in Bangladesh, as it can guide the development of gender-sensitive mental health programs, promote awareness, and establish effective support systems for students.
+
+#### **Research Question**
+
+How does gender influence depression level among university students?
+
+#### **Hypothesis**
+
+**Female university students experience higher level of depression compared to male students.**
+
+**The hypotheses that female university students experience higher levels of stress, anxiety, and depression compared to male students** was previously tested and supported by other studies in different parts of the world. For example:
+
+·A meta-analysis by Eisenberg et al. (2007)found that female college students were more likely to experience anxiety and depression than male students.
+
+· A study by Bayram & Bilgel (2008) in Turkey also showed that female students had significantly higher levels of depression and anxiety compared to male students.
+
+However, most of these studies were conducted in Western or specific non-Western contexts. The proposed hypothesis will help us understand whether this gender disparity in MHP also exists in a different socioeconomic and cultural context, such as Bangladesh.
+
+### **About the data**
+
+This dataset offers insight into the Mental Health Problems (MHPs) of university students, specifically assessing stress, anxiety, and depression among students from 15 universities in Bangladesh. The dataset contains 2,028 student responses, collected from 9 public and 6 private universities.
+
+To measure the level of mental health problems, the study employs three well-established psychological scales:
+
+1.  GAD-7 (Generalized Anxiety Disorder-7): Assesses levels of anxiety.
+2.  PSS-10 (Perceived Stress Scale-10): Measures stress levels.
+3.  PHQ-9 (Patient Health Questionnaire-9): Evaluates symptoms of depression.
+
+Alongside mental health assessments, the dataset includes sociodemographic variables such as age, gender, academic background, and university type (public/private). This enables a comprehensive analysis of the factors influencing students' mental health.
+
+The data (Syeed, et al., 2024) was collected through an online Google Forms survey, circulated via faculty representatives across the 15 universities. A team of five professors and a student psychologist ensured the adoption and validation of the three mental health scales. The survey was carefully designed to ensure internal consistency, reliability, and a sufficient sample size for meaningful analysis.
+
+The questionnaire was divided into several sections, each focusing on different aspects of students' mental health and academic experiences. The key variables of interest include:
+
+1.  Age: Categorized into ranges (e.g., Below 18, 18-22, 23-26, etc.).
+2.  Gender: Options included Male, Female, and Prefer not to say.
+3.  University: A list of universities in Bangladesh was provided for selection.
+4.  Department: Various academic departments were listed (e.g., Engineering, Business, Environmental Sciences, etc.).
+5.  Academic Year: Ranging from First Year to Fourth Year or equivalent.
+6.  Current CGPA: Ranges from Below 2.50 to 3.80 - 4.00.
+7.  Scholarship/Waiver: Whether the student received a waiver or scholarship.
+8.  Anxiety value
+9.  Anxiety label
+10. Depression value
+11. Depression label
+12. Stress value
+13. Stress label
+
+```{r}
+library(ggplot2)
+mhp <- read.csv("data/MHP_Processed.csv")
+head(mhp, n = 5)
+library(car)
+library(dplyr)
+
+
+```
+
+#### Checking and cleaning the data
+
+```{r}
+
+mhp <- mhp |> 
+    select(
+    Gender,
+    Academic_Year,
+    Current_CGPA,
+    waiver_or_scholarship,
+    Anxiety.Value,
+    Depression.Value,
+    Stress.Value
+  )
+
+mhp <- mhp |> 
+  rename(
+    CGPA = Current_CGPA,
+    Scholarship_Waiver = waiver_or_scholarship,
+    Anxiety = Anxiety.Value,
+    Depression = Depression.Value,
+    Stress = Stress.Value
+  )
+# Recoding the "Prefer not to say" value as NA in Gender
+# Recoding the "Other" value as NA in CGPA
+# Recoding the "Other" value as NA in Academic_Year
+
+mhp <- mhp |> 
+  mutate(Gender = na_if(Gender, "Prefer not to say"),
+         CGPA = na_if(CGPA, "Other"),
+         Academic_Year = na_if(Academic_Year, "Other"))
+
+mhp <- mhp |> 
+  filter(!is.na(Gender) & !is.na(CGPA) & !is.na(Academic_Year))
+
+mhp <- mhp |> 
+  mutate(
+    Academic_Year = dplyr::recode(as.character(Academic_Year),
+      "First Year or Equivalent" = "First Year",
+      "Second Year or Equivalent" = "Second Year",
+      "Third Year or Equivalent" = "Third Year",
+      "Fourth Year or Equivalent" = "Fourth Year"
+    ),
+    Academic_Year = factor(Academic_Year, levels = c("First Year", "Second Year", "Third Year", "Fourth Year"), ordered = TRUE)
+  )
+
+mhp <- mhp |> 
+  mutate(
+    CGPA = dplyr::recode(as.character(CGPA),
+      "Below 2.50" = 2.00,                  
+      "2.50 - 2.99" = 2.50,
+      "3.00 - 3.39" = 3.00,
+      "3.40 - 3.79" = 3.40,
+      "3.80 - 4.00" = 3.80
+    ),
+    CGPA = as.numeric(CGPA)
+  )
+
+write.csv(mhp, "mhp_cleaned.csv", row.names = FALSE)
+
+
+
+```
+
+The data cleaning and processing steps involved several key transformations to prepare the data set for analysis. First, the data set was subset to include only relevant variables (Gender, Academic_Year, Current_CGPA, waiver_or_scholarship, and mental health scores for Anxiety, Depression, and Stress), which were then renamed for clarity. Next, missing or ambiguous responses ("Prefer not to say" in Gender and "Other" in CGPA and Academic_Year) were recoded as NA and subsequently removed to ensure data consistency. The Academic_Year values were standardized (e.g., "First Year or Equivalent" became "First Year") and converted into an ordered factor for meaningful comparisons. Similarly,CGPA was recoded from categorical ranges (e.g., "2.50 - 2.99") to numerical midpoints (e.g., 2.50) and converted to a numeric type for quantitative analysis. Finally, the cleaned data set was saved as a CSV file mhp_cleaned.csv. These steps ensured the data set was tidy, with consistent formatting and no extraneous or ambiguous entries, making it suitable for statistical analysis.
+
+#### Analyzing the descriptive statistics
+
+```{r}
+head(mhp, n = 4)
+glimpse(mhp)
+
+summary(mhp)
+str(mhp)
+
+ggplot(mhp, aes(x = CGPA, y = Stress, color = Gender)) +
+  geom_point(alpha = 0.4)
+```
+
+The cleaned and refined dataset now includes 1,782 university students, categorized by gender (character type), academic year (First Year: 444, Second Year: 374, Third Year: 565, Fourth Year: 399), and scholarship waiver status (character type). The CGPA scores range from 2.0 to 3.8, with a median of 3.0 and a mean of 3.08, indicating a slight right skew. Mental health metrics reveal that anxiety scores range from 0 to 21, with a median of 13 and a mean of 12.36, while depression scores range from 0 to 27, with a median of 15 and a mean of 14.43. Stress scores are higher, ranging from 0 to 40, with a median of 22 and a mean of 22.9. The distributions for anxiety and depression are roughly symmetric, whereas stress shows a wider spread, suggesting greater variability in student stress levels. These statistics provide a baseline for further analysis of mental health trends across demographics.
+
+```{r}
+# Gender vs Anxiety.Value plot
+ggplot(mhp, aes(x = Gender, y = Anxiety, fill = Gender)) +
+  geom_boxplot() +
+  labs(
+    title = "Box Plot of Anxiety Value by Gender",
+    x = "Gender",
+    y = "Anxiety Value"
+  )
+```
+
+```{r}
+# Gender vs Depression.Value boxplot
+ggplot(mhp, aes(x = Gender, y = Depression, fill = Gender)) +
+  geom_boxplot(width = 0.5) + 
+  labs(
+    title = "Whisker Plot of Depression Value by Gender",
+    x = "Gender",
+    y = "Depression Value"
+  ) 
+
+```
+
+```{r}
+# Gender vs Stress.Value box plot
+ggplot(mhp, aes(x = Gender, y = Stress, fill = Gender)) +
+  geom_boxplot(width = 0.5) + 
+  labs(
+    title = "Whisker Plot of Stress Value by Gender",
+    x = "Gender",
+    y = "Stress Value"
+  ) 
+```
+
+```{r}
+# Anxiety.Value vs Depression.Value scatter plot
+ggplot(mhp, aes(x = Anxiety, y = Depression)) +
+  geom_point(alpha = 0.2, color = "blue") +  
+  geom_smooth(method = "lm", color = "lightblue", se = FALSE) +  
+  labs(
+    title = "Anxiety vs. Depression Scatter Plot",
+    x = "Anxiety Value",
+    y = "Depression Value"
+  ) 
+```
+
+```{r}
+# Anxiety.Value vs Stress.Value scatter plot
+ggplot(mhp, aes(x = Anxiety, y = Stress)) +
+  geom_point(alpha = 0.4, color = "orange") +  
+  geom_smooth(method = "lm", color = "lightblue", se = FALSE) +  
+  labs(
+    title = "Anxiety vs. Stress Scatter Plot",
+    x = "Anxiety Value",
+    y = "Stress Value"
+  ) 
+```
+
+```{r}
+# Depression.Value vs Stress.Value Scatter Plot
+ggplot(mhp, aes(x = Depression, y = Stress)) +
+  geom_point(alpha = 0.4, color = "lightgreen") +  
+  geom_smooth(method = "lm", color = "lightblue", se = FALSE) +  
+  labs(
+    title = "Depression vs. Stress Scatter Plot",
+    x = "Depression Value",
+    y = "Stress Value"
+  ) 
+```
+
+### Hypothesis testing
+
+To test the hypothesis that female university students experience higher levels of depression compared to male students, we will perform an independent samples t-test. This test compares the mean depression scores between two independent groups (male and female students). 
+
+**Null Hypothesis (H₀)**: There is no difference in depression levels between female and male students (μ_female = μ_male).
+
+**Alternative Hypothesis (H₁)**: Female students have higher depression levels than male students (μ_female \> μ_male)
+
+```{r}
+# Conducting the t-test
+glimpse(mhp)
+head(mhp)
+
+ggplot(mhp, aes(x = Depression, fill = Gender)) +
+  geom_histogram(position = "identity", alpha = 0.6, bins = 15) +
+  labs(title = "Histogram of Depression Scores by Gender",
+       x = "Depression Score",
+       y = "Count") +
+  theme_minimal()
+
+
+```
+
+#### Testing equality of variance
+
+Since the two samples are somewhat normally distributed. we conduct a F-test to determine whether the sample variances are equal or not.
+
+```{r}
+# Conducting F-test to determine whether the sample variances are equal or not
+var.test(Depression ~ Gender, data = mhp)
+
+```
+
+The results of the F-test (p-value = 0.76) confirms that the variances of the two samples are not equal. We, therefore, will be using a Welch's t-test instead of Student's t-test.
+
+```{r}
+
+# Conducting the t-test
+t_test_gender <- t.test(Depression ~ Gender, data = mhp, alternative = "greater")
+
+print(t_test_gender)
+```
+
+#### Interpreting the results of the t-test
+
+t = 4.66 and p = 1.782e-06 indicates a very strong evidence that females have higher depression scores. 95% Confidence Interval ranges From approximately 1.02 to infinity, supporting our alternative hypothesis. Sample Means for Female and male are 15.53 and 13.95 respectively.
+
+Since the p-value is extremely small (much less than 0.05), we can reject the null hypothesis in favor of the alternative hypothesis. The results of the hypothesis test provide strong evidence that female students experience significantly higher levels of depression compared to male counterparts. As a result our hypothesis is supported by the sample data.
+
+### Model Comparison
+
+#### **Key Variables**
+
+**Response Variable (Dependent Variable)**: The response variable for our model analysis is Depression. It's a numeric variable that represents the level of depression reported by each student.
+
+**Explanatory Variable (Main Independent Variable)**: The main independent variable of our model is Gender, which is hypothesized to affect depression levels. In addition we will include the following control variables in our model analysis.
+
+-   Academic_Year (ordinal categorical): We expect this variable to affect depression due to academic stress increasing with time.
+-   CGPA (numeric): Studies on student mental health suggest that academic performance may be associated with mental health.
+-   Scholarship_Waiver (binary categorical): Financial hardship is widely viewed as one of the factors affecting student mental health. This variable ay reflect financial stress of the students.
+-   Anxiety and Stress (numeric): Psychological predictors that often co-occur with depression.
+
+#### **Variable Interaction**
+
+-   We consider an **interaction term** between Gender and Academic_Year in a later model to explore whether the effect of gender on depression varies by year.
+-   No variable transformation was required at this stage since all variables were in appropriate formats (numeric or categorical). CGPA has already been converted to numeric scale from categories.
+
+**Analyzing Regression Models and Comparisons**
+
+##### **Model 1 (Baseline Model)**
+
+This is a simple model that we run to test the core hypothesis without confounders. The basic linear regression model shows a statistically significant relationship between gender and depression scores among university students. Female students (the reference group) have an average depression score of 15.53, while male students score on average 1.58 points lower. This difference is significant (p \< 0.001), indicating that female students report higher levels of depression than male students. Although the overall variance explained by gender is modest (R² = 0.012), the gender effect is consistent and meaningful in the context of mental health outcomes.
+
+```{r}
+model1 <- lm(Depression ~ Gender, data = mhp)
+summary(model1)
+summary(model1)$coefficients
+
+```
+
+##### **Model 2 (Theoretical Controls Model)**
+
+The second model builds on the base model and adds all the theoretically justified control variables. These model controls for academic level, academic performance, financial aid, and mental health co-morbidities. In Model 2, the predictors explain a substantial portion of the variance in depression scores (Adjusted R² = 0.6095). However, after adjusting for academic year, CGPA, scholarship status, anxiety, and stress, gender is no longer a significant predictor of depression (p = 0.885), suggesting the initial gender difference observed in the basic model may be explained by these other factors. Notably, anxiety and stress are strong, highly significant predictors of depression (p \< 0.001), and receiving a scholarship or waiver is also positively associated with higher depression scores (p = 0.009). Other control variables, including academic year and CGPA, do not show statistically significant effects.
+
+```{r}
+# Analyzing the second model
+model2 <- lm(Depression ~ Gender + Academic_Year + CGPA + Scholarship_Waiver + Anxiety + Stress, data = mhp)
+
+summary(model2)
+```
+
+##### **Model 3 (Automated Variable Selection)**
+
+This model uses step-wise AIC-based selection to identify the most parsimonious model. We began the exercise with a full model including all theoretically relevant predictors. The step-wise procedure progressively removed variables that did not contribute meaningfully to model fit, ultimately resulting in a more parsimonious model with only three predictors: Scholarship_Waiver, Anxiety, and Stress. These variables demonstrated the strongest association with depression levels and contributed most to minimizing the AIC. Variables such as Gender, Academic_Year, and CGPA were excluded, suggesting that they did not add significant predictive value beyond what was explained by anxiety, stress, and scholarship status. This confirms that psychological and financial factors are the key drivers of depression in this data set.
+
+```{r}
+model2 <- lm(Depression ~ Gender + Academic_Year + CGPA + Scholarship_Waiver + Anxiety + Stress, data = mhp)
+step_model <- step(model2, direction = "both")
+```
+
+```{r}
+model3 <- lm(Depression ~ Scholarship_Waiver + Anxiety + Stress, data = mhp)
+summary(model3)
+```
+
+##### **Model 4 (Interaction Model)**
+
+This model tests whether the effect of gender on depression changes across academic years. The results show that neither gender, academic year, nor their interaction terms are statistically significant predictors of depression. This indicates that the effect of gender on depression does not significantly change across academic years. However, anxiety and stress remain strong, highly significant predictors of depression (p \< 0.001), and receiving a scholarship or waiver is also associated with higher depression levels (p = 0.009). The model explains a substantial portion of the variance (Adjusted R² = 0.6093) and performs nearly identically to Model 2 and the automated selection model in terms of explanatory power. This suggests that adding interaction terms does not improve the model, and that the core drivers of depression remain anxiety, stress, and financial aid status, rather than gender or academic year.
+
+```{r}
+# Testing a model with potential variable interaction
+model4 <- lm(Depression ~ Gender * Academic_Year + CGPA + Scholarship_Waiver + Anxiety + Stress, data = mhp)
+
+summary(model4)
+```
+
+##### Checking multicollinearity
+
+We check the multicollinearity of the two main predictors - Stress and Anxiety. The variance inflation factor (VIF) test indicates that the predictors have a VIF values of \~1.68, which are well below 5, so there’s no serious multicollinearity between Stress and Anxiety. Although Stress and Anxiety are conceptually related (both are psychological variables), they do not overlap enough to distort our proposed regression model. We can, therefore, include both predictors in the model.
+
+```{r}
+
+model5 <- lm(Depression ~ Stress + Anxiety, data = mhp)
+vif(model5)
+```
+
+#### **Model Comparison and Interpretation**
+
+##### Analyzing the model performance
+
+| Model | Description | Gender Effect | Statistical Significance | Interpretation |
+|----|----|----|----|----|
+| Model 1 | Depression \~ Gender | -1.58 | Significant (p \< 0.001) | Female students report significantly higher depression |
+| Model 2 | Gender + theoretical controls | -.03 | Not significant (p = 0.885) | Gender effect disappears after adjusting for Anxiety, Stress, etc. |
+| Model 3 | Automated variable selection (no Gender) | Not included | N/A | Gender excluded—didn’t improve model fit |
+| Model 4 | Interaction: Gender \* Academic_Year | Not significant | Not significant | No evidence that gender’s effect varies across academic years |
+
+##### Model fit comparison
+
+| Model | Adjusted R-squared | AIC | Interpretation |
+|----|----|----|----|
+| Model 1 | 0.011 | \~5098 | Low explanatory power |
+| Model 2 | 0.6095 | \~5098 | Added predictors improve explanatory power |
+| Model 3 | 0.6096 | \~5089 | Best AIC and more parsimonious than Model 2 |
+| Model 4 | 0.6093 | \~5100 | Adding interaction makes no improvement |
+
+##### Summary of model comparison
+
+Model comparisons reveal that while Gender is a significant predictor of Depression in the unadjusted Model 1, its effect disappears after adding control variables in subsequent models. Models 2 through 4 all show strong model fit with Adjusted R² around 0.61, but Model 3, selected through automated variable selection, has the lowest AIC, indicating the best balance between fit and simplicity. This model retains only Anxiety, Stress, and Scholarship_Waiver as significant predictors. The inclusion of interaction terms in Model 4 does not enhance the model's explanatory power. Overall, the analysis suggests that depression among students is primarily driven by psychological and financial factors, rather than demographic characteristics like gender or academic year.
+
+##### Final model selection
+
+The final regression model, which includes Gender along with key predictors selected through automated variable selection, demonstrates strong overall fit (**Adjusted R² = 0.610**, **AIC = 10150.66**). While **Gender** remains statistically non-significant (**p = 0.89**), it is retained due to its theoretical importance to the research hypothesis. The most significant predictors of depression are **Anxiety** (**p \< 0.001**) and **Stress** (**p \< 0.001**), both showing strong positive associations with depression levels. Additionally, receiving a Scholarship/Waiver is associated with significantly higher depression scores (**p = 0.009**), suggesting a potential link to financial or academic stress. This final model strikes a strong balance between theoretical relevance and statistical efficiency.
+
+```{r}
+
+# Constructing the final model
+final_model <- lm(Depression ~ Gender + Scholarship_Waiver + Anxiety + Stress, data = mhp)
+
+summary(final_model)
+
+# Checking model fit: AIC and adjusted R-squared
+AIC(final_model)
+
+```
+
+##### Regression diagnostics for the final model
+
+```{r}
+plot(final_model)
+```
+
+Residuals vs fitted plot
+
+The residuals are fairly evenly scattered round the horizontal line, especially in the lower and higher range of fitted values. However, there is slight curvature (wider spread at middle range of fitted values), indicating mild heteroscedasticity- the variance of residuals may not be constant across all levels of predicted Depression. In general, the plot looks acceptable and doesn't show severe violations of assumption.
+
+Q-Q plot
+
+Most points lie very close to the line, especially in the center — this suggests that the residuals are approximately normally distributed, which is a good sign. However, there are points at far left and far right that slightly deviate from the line (for example, observations 64, 992, and 1013). These outliers indicate heavier tails than expected under normality.
+
+Scale-Location plot
+
+The trend line appears fairly flat, confirming that the spread of points is relatively uniform across the range of fitted values. This trend also mean that there is no clear funnel shape (which would suggest heteroscedasticity). This plot supports the assumption of homoscedasticity— the variance of residuals is fairly constant across the fitted values.
+
+Residuals vs Leverage plot
+
+The reported Cook’s distance values (0.002–0.008) are all below typical thresholds (0.5), suggesting no *extremely* influential points in this plot. The absence of points far beyond Cook’s distance lines suggests the model is not heavily influenced by outliers. To summarize, the plot suggests a relatively stable model with no extreme influential points, but a few high-leverage observations may need review.
